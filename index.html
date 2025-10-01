@@ -44,6 +44,38 @@
             font-size: 0.9rem;
         }
 
+        .day-timer {
+            background: white;
+            border-radius: 6px;
+            padding: 12px 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .day-timer-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .day-timer-display {
+            font-size: 1.5rem;
+            font-weight: 600;
+            font-family: 'SF Mono', Monaco, monospace;
+            color: #1a365d;
+        }
+
+        .day-timer-status {
+            font-size: 0.75rem;
+            color: #6c757d;
+            padding: 4px 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
         .main-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -421,8 +453,15 @@
         <div class="header">
             <h1>Study Time Tracker & Monthly Goal Dashboard</h1>
             <div class="auto-calc">
-                Auto-calculated goal: <strong id="headerGoal">480h</strong>
+                Auto-calculated goal: <strong id="headerGoal">360h</strong>
             </div>
+        </div>
+        
+        <!-- Day Timer -->
+        <div class="day-timer">
+            <div class="day-timer-label">⏰ Day Time Left:</div>
+            <div class="day-timer-display" id="dayTimerDisplay">00:00:00</div>
+            <div class="day-timer-status" id="dayTimerStatus">Calculating...</div>
         </div>
         
         <div class="main-grid">
@@ -468,14 +507,14 @@
                 <h2>Monthly Goal</h2>
                 
                 <div class="goal-formula">
-                    Goal formula: 16 hours × Days in month
+                    Goal formula: 12 hours × Days in month
                 </div>
                 
                 <div class="stats-grid">
                     <div class="stat-card">
                         <div class="stat-label">Monthly Goal</div>
-                        <div class="stat-value" id="monthlyGoal">480h</div>
-                        <div class="stat-sublabel" id="goalDetails">(16 × days)</div>
+                        <div class="stat-value" id="monthlyGoal">360h</div>
+                        <div class="stat-sublabel" id="goalDetails">(12 × days)</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-label">Time Studied</div>
@@ -484,7 +523,7 @@
                     </div>
                     <div class="stat-card">
                         <div class="stat-label">Remaining</div>
-                        <div class="stat-value" id="remainingTime">480.00h</div>
+                        <div class="stat-value" id="remainingTime">360.00h</div>
                         <div class="stat-sublabel">Left this month</div>
                     </div>
                 </div>
@@ -496,12 +535,12 @@
                 
                 <div class="stat-card" style="margin: 15px 0; border-left: 4px solid #6c757d;">
                     <div class="stat-label" style="color: #6c757d;">Max Possible Hours Left</div>
-                    <div class="stat-value" style="color: #1a365d;" id="maxPossibleHours">64 hrs (4 days left)</div>
+                    <div class="stat-value" style="color: #1a365d;" id="maxPossibleHours">48 hrs (4 days left)</div>
                 </div>
                 
                 <div class="stat-card" style="margin: 15px 0; border-left: 4px solid #28a745;">
                     <div class="stat-label" style="color: #28a745;">📅 Today's Date</div>
-                    <div class="stat-value" style="color: #28a745; font-size: 1rem;" id="todaysDate">27/09/2025 - Day 27/30</div>
+                    <div class="stat-value" style="color: #28a745; font-size: 1rem;" id="todaysDate">01/10/2025 - Day 1/31</div>
                 </div>
                 
                 <div class="notes-text">
@@ -535,7 +574,7 @@
             </div>
             
             <div class="data-note">
-                Saved in localStorage. Data persists until you clear logs manually or clear browser storage.
+                Data persists in your browser until you clear logs manually or clear browser storage.
             </div>
         </div>
     </div>
@@ -550,12 +589,14 @@
                 this.isPaused = false;
                 this.originalTitle = document.title;
                 this.showingTodayOnly = false;
+                this.dayTimer = null;
                 
                 this.initializeElements();
                 this.loadData();
                 this.updateMonthlyStats();
                 this.bindEvents();
                 this.updateTimerDisplay();
+                this.startDayTimer();
                 
                 // Update stats every minute to stay current with real calendar
                 setInterval(() => {
@@ -598,7 +639,9 @@
                     resetTitleBtn: document.getElementById('resetTitleBtn'),
                     clearLogsBtn: document.getElementById('clearLogsBtn'),
                     exportBtn: document.getElementById('exportBtn'),
-                    logContainer: document.getElementById('logContainer')
+                    logContainer: document.getElementById('logContainer'),
+                    dayTimerDisplay: document.getElementById('dayTimerDisplay'),
+                    dayTimerStatus: document.getElementById('dayTimerStatus')
                 };
             }
             
@@ -644,7 +687,7 @@
             getMonthlyGoal() {
                 const now = new Date();
                 const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-                return daysInMonth * 16;
+                return daysInMonth * 12;
             }
             
             getRemainingDays() {
@@ -663,7 +706,7 @@
                     daysInMonth: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(),
                     currentDay: now.getDate(),
                     remainingDays: remainingDays,
-                    maxPossibleHours: remainingDays * 16
+                    maxPossibleHours: remainingDays * 12
                 };
             }
             
@@ -676,7 +719,7 @@
                 // Update all display elements with real-time data
                 this.elements.headerGoal.textContent = `${monthlyGoal}h`;
                 this.elements.monthlyGoal.textContent = `${monthlyGoal}h`;
-                this.elements.goalDetails.textContent = `(16 × ${dateInfo.daysInMonth} days)`;
+                this.elements.goalDetails.textContent = `(12 × ${dateInfo.daysInMonth} days)`;
                 this.elements.timeStudied.textContent = `${this.studiedHours.toFixed(1)}h`;
                 this.elements.remainingTime.textContent = `${remainingRequired.toFixed(1)}h`;
                 this.elements.bonusHours.textContent = `${this.bonusHours.toFixed(1)}h`;
@@ -686,14 +729,14 @@
                 // Dynamic warning system based on real calendar data
                 if (maxPossibleHours < remainingRequired && remainingRequired > 0) {
                     this.elements.warningMessage.innerHTML = 
-                        `<div class="warning">⚠️ Monthly goal no longer achievable. Max time remaining: ${maxPossibleHours} hrs (${dateInfo.remainingDays} days remaining in month × 16 hrs)</div>`;
+                        `<div class="warning">⚠️ Monthly goal no longer achievable. Max time remaining: ${maxPossibleHours} hrs (${dateInfo.remainingDays} days remaining in month × 12 hrs)</div>`;
                 } else if (remainingRequired <= 0) {
                     this.elements.warningMessage.innerHTML = 
                         `<div class="success-msg">🎉 Monthly goal achieved! All additional time goes to bonus hours.</div>`;
                 } else if (dateInfo.remainingDays <= 3 && remainingRequired > maxPossibleHours * 0.8) {
                     // Show early warning when close to month end and behind schedule
                     this.elements.warningMessage.innerHTML = 
-                        `<div class="warning" style="background: #fff3cd; border-color: #ffeaa7;">📅 Only ${dateInfo.remainingDays} days remaining in month. Need ${remainingRequired.toFixed(1)}h, max possible: ${maxPossibleHours}h (${dateInfo.remainingDays} × 16)</div>`;
+                        `<div class="warning" style="background: #fff3cd; border-color: #ffeaa7;">📅 Only ${dateInfo.remainingDays} days remaining in month. Need ${remainingRequired.toFixed(1)}h, max possible: ${maxPossibleHours}h (${dateInfo.remainingDays} × 12)</div>`;
                 } else {
                     this.elements.warningMessage.innerHTML = '';
                 }
@@ -957,6 +1000,60 @@
                     this.updateMonthlyStats(); // Update at midnight
                     this.scheduleNextMidnightUpdate(); // Schedule next midnight update
                 }, msUntilMidnight);
+            }
+            
+            startDayTimer() {
+                this.updateDayTimer();
+                this.dayTimer = setInterval(() => {
+                    this.updateDayTimer();
+                }, 1000);
+            }
+            
+            updateDayTimer() {
+                const now = new Date();
+                const currentHour = now.getHours();
+                const currentMinute = now.getMinutes();
+                const currentSecond = now.getSeconds();
+                
+                // Day starts at 4:00 AM and ends at 12:00 AM (midnight)
+                const startHour = 4;
+                const endHour = 24; // Midnight (12:00 AM)
+                
+                // Calculate total seconds in the day (4 AM to 12 AM = 20 hours)
+                const totalDaySeconds = 20 * 3600;
+                
+                // Calculate current time in seconds from midnight
+                const currentTimeInSeconds = (currentHour * 3600) + (currentMinute * 60) + currentSecond;
+                
+                // Calculate start time in seconds from midnight (4 AM)
+                const startTimeInSeconds = startHour * 3600;
+                
+                // Calculate end time in seconds from midnight (12 AM = 0)
+                const endTimeInSeconds = endHour * 3600;
+                
+                let remainingSeconds;
+                let status;
+                
+                if (currentHour >= 0 && currentHour < 4) {
+                    // Between 12 AM and 4 AM - sleep time
+                    remainingSeconds = startTimeInSeconds - currentTimeInSeconds;
+                    status = 'Sleep Time 😴';
+                    this.elements.dayTimerDisplay.style.color = '#6c757d';
+                } else if (currentHour >= 4) {
+                    // Between 4 AM and 12 AM - active day time
+                    remainingSeconds = endTimeInSeconds - currentTimeInSeconds;
+                    status = 'Active Day ⚡';
+                    this.elements.dayTimerDisplay.style.color = '#1a365d';
+                }
+                
+                // Format the remaining time
+                const hours = Math.floor(remainingSeconds / 3600);
+                const minutes = Math.floor((remainingSeconds % 3600) / 60);
+                const seconds = remainingSeconds % 60;
+                
+                const display = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                this.elements.dayTimerDisplay.textContent = display;
+                this.elements.dayTimerStatus.textContent = status;
             }
         }
         
